@@ -1,20 +1,14 @@
 name: Checks
 
-on:
-  push:
-    branches:
-      - main
-      - "maintenance/**"
-  pull_request:
-    branches:
-      - main
-      - "maintenance/**"
+on: push
 
 env:
-  CACHE_VERSION: 1
+  CACHE_VERSION: '1'
+  DEFAULT_PYTHON: '3.11'
   KEY_PREFIX: base-venv
-  DEFAULT_PYTHON: "3.11"
+  PIP_INDEX_URL: http://localhost:8629/2023-12-24
   PRE_COMMIT_CACHE: ~/.cache/pre-commit
+  UV_INDEX_URL: http://localhost:8629/2023-12-24
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
@@ -26,7 +20,12 @@ permissions:
 jobs:
   prepare-base:
     name: Prepare base dependencies
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-22.04
+    services:
+      pypi_wayback:
+        image: ghcr.io/waleko/pypi-wayback
+        ports:
+          - 8629:8080
     timeout-minutes: 10
     outputs:
       python-key: ${{ steps.generate-python-key.outputs.key }}
@@ -49,7 +48,7 @@ jobs:
           $GITHUB_OUTPUT
       - name: Restore Python virtual environment
         id: cache-venv
-        uses: actions/cache@v3.3.2
+        uses: actions/cache@v3.4.0
         with:
           path: venv
           key: >-
@@ -71,7 +70,7 @@ jobs:
             hashFiles('.pre-commit-config.yaml') }}" >> $GITHUB_OUTPUT
       - name: Restore pre-commit environment
         id: cache-precommit
-        uses: actions/cache@v3.3.2
+        uses: actions/cache@v3.4.0
         with:
           path: ${{ env.PRE_COMMIT_CACHE }}
           key: >-
@@ -84,7 +83,12 @@ jobs:
 
   pylint:
     name: pylint
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-22.04
+    services:
+      pypi_wayback:
+        image: ghcr.io/waleko/pypi-wayback
+        ports:
+          - 8629:8080
     timeout-minutes: 10
     needs: prepare-base
     steps:
@@ -98,7 +102,7 @@ jobs:
           check-latest: true
       - name: Restore Python virtual environment
         id: cache-venv
-        uses: actions/cache@v3.3.2
+        uses: actions/cache@v3.4.0
         with:
           path: venv
           fail-on-cache-miss: true
@@ -107,7 +111,7 @@ jobs:
             needs.prepare-base.outputs.python-key }}
       - name: Restore pre-commit environment
         id: cache-precommit
-        uses: actions/cache@v3.3.2
+        uses: actions/cache@v3.4.0
         with:
           path: ${{ env.PRE_COMMIT_CACHE }}
           fail-on-cache-miss: true
@@ -125,7 +129,12 @@ jobs:
 
   spelling:
     name: spelling tests
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-22.04
+    services:
+      pypi_wayback:
+        image: ghcr.io/waleko/pypi-wayback
+        ports:
+          - 8629:8080
     timeout-minutes: 5
     needs: prepare-base
     steps:
@@ -139,7 +148,7 @@ jobs:
           check-latest: true
       - name: Restore Python virtual environment
         id: cache-venv
-        uses: actions/cache@v3.3.2
+        uses: actions/cache@v3.4.0
         with:
           path: venv
           fail-on-cache-miss: true
@@ -153,7 +162,12 @@ jobs:
 
   documentation:
     name: documentation
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-22.04
+    services:
+      pypi_wayback:
+        image: ghcr.io/waleko/pypi-wayback
+        ports:
+          - 8629:8080
     timeout-minutes: 20
     needs: prepare-base
     steps:
@@ -167,7 +181,7 @@ jobs:
           check-latest: true
       - name: Restore Python virtual environment
         id: cache-venv
-        uses: actions/cache@v3.3.2
+        uses: actions/cache@v3.4.0
         with:
           path: venv
           fail-on-cache-miss: true
